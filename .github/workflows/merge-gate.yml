@@ -94,11 +94,20 @@ jobs:
           # pending; otherwise judge the most recent non-cancelled result. A run
           # cancelled because a duplicate superseded it is ignored; a check whose
           # every run was cancelled counts as a failure.
+          #
+          # A run is finished when it has a conclusion. GitHub sets the conclusion
+          # only when a run completes, but it can leave `status` at "in_progress"
+          # on a run that has finished: on 2026-11-28 citrate-core's queue entry
+          # for #917 had a run with conclusion success and completed_at set whose
+          # status never left in_progress, and the gate waited on it for its full
+          # 120 minutes (fixed there in citrate-core #950). Keying "pending" on the
+          # missing conclusion still waits on every run that is queued or really
+          # running (both have conclusion null).
           summary='[.check_runs[] | select(.name != "ci" and .name != "secret-scan")]
             | group_by(.name)
             | map({name: .[0].name,
-                   pending: (map(select(.status != "completed")) | length),
-                   last: (map(select(.status == "completed" and .conclusion != "cancelled"))
+                   pending: (map(select(.conclusion == null)) | length),
+                   last: (map(select(.conclusion != null and .conclusion != "cancelled"))
                           | sort_by(.completed_at) | last | .conclusion)})'
           stable=0
           while :; do
