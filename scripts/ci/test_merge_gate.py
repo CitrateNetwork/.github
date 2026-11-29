@@ -82,6 +82,11 @@ class MergeGatePending(unittest.TestCase):
         )
         self.assertEqual(self.judge([run("rust", "in_progress", None)]), ("", 1))
 
+    def test_a_check_whose_only_run_is_stuck_but_successful_passes(self):
+        # Review of #15: the latest finished run is chosen by conclusion, not status, so a lone
+        # stuck run that succeeded is not a false failure.
+        self.assertEqual(self.judge([run("x", "in_progress", "success")]), ("", 0))
+
     def test_stuck_runs_failure_still_fails_the_gate(self):
         self.assertEqual(self.judge([run("lane-guard", "in_progress", "failure")]), ("lane-guard", 0))
 
